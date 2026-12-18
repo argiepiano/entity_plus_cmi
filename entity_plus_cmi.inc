@@ -38,8 +38,10 @@ class EntityPlusCmiEntity extends Entity implements EntityPlusCmiInterface {
   protected $statusKey;
   protected $labelKey;
   protected $moduleKey;
+  public $original;
+  public $content;
 
-  function __construct(array $config_values = array(), $entity_type = NULL) {
+  public function __construct(array $config_values = array(), $entity_type = NULL) {
     $this->entityType = $entity_type;
     $this->entityInfo = entity_get_info($entity_type);
     $this->nameKey = isset($this->entityInfo['entity keys']['name']) ? $this->entityInfo['entity keys']['name'] : 'name';
@@ -60,7 +62,7 @@ class EntityPlusCmiEntity extends Entity implements EntityPlusCmiInterface {
    * @return string 
    *   The entity type.
    */
-  function entityType() {
+  public function entityType() {
     return $this->entityType;
   }
 
@@ -75,14 +77,14 @@ class EntityPlusCmiEntity extends Entity implements EntityPlusCmiInterface {
    * @return array
    *  An array of default values keyed by property name.
    */
-  function defaultValues() {
+  public function defaultValues() {
     return array();
   }
 
   /**
    * Override EntityInterface.
    */
-  function label() {
+  public function label() {
     return $this->{$this->labelKey};
   }
 
@@ -149,7 +151,7 @@ class EntityPlusCmiEntity extends Entity implements EntityPlusCmiInterface {
  */
 class EntityPlusCmiController extends EntityPlusControllerExportable implements EntityControllerInterface {
 
-  function  __construct($entity_type) {
+  public function  __construct($entity_type) {
     parent::__construct($entity_type);
     // Default to 'name' if no name key is provided by the entity definition.
     $this->nameKey = isset($this->entityInfo['entity keys']['name']) ? $this->entityInfo['entity keys']['name'] : $this->idKey;
@@ -219,17 +221,16 @@ class EntityPlusCmiController extends EntityPlusControllerExportable implements 
   /** 
    * Saves an entity.
    * 
-   * @param EntityInterface $entity
+   * @param EntityPlusCmiEntity $entity
    *    The entity to be saved.
    * @param DatabaseTransaction $transaction
    *    This is here for compatibility with 
    *    EntityPlusControllerExportable::save(). This argument is never used
    *    here.  
-   * @return Config
-   *   The Config object associated with the entity.
+   * @return int
    * 
    */
-  public function save($entity, DatabaseTransaction $transaction = NULL) {
+  public function save($entity, ?DatabaseTransaction $transaction = NULL) {
     try {
       // Preload $entity->original by name key if necessary.
       if (empty($entity->is_new)) {
@@ -238,11 +239,10 @@ class EntityPlusCmiController extends EntityPlusControllerExportable implements 
           unset($this->entityCache[$entity->id()]);
           $original = $this->load(array($entity->{$this->nameKey}));
           $original = reset($original);
+          $entity->original = $original;
         } 
         else {
           $original = $entity->original;
-          // Temporarily unset to avoid saving the original.
-          unset($entity->original);
         }
 
         $diff = array_diff_key((array) $original, (array) $entity);
@@ -329,9 +329,6 @@ class EntityPlusCmiController extends EntityPlusControllerExportable implements 
    *    This is here for compatibility with 
    *    EntityPlusControllerExportable::delete(). This argument is never used
    *    here. 
-   * 
-   * @return Config
-   *   The Config object associated with the entity.
    */
   public function delete($names, DatabaseTransaction $transaction = NULL) {
     $entities = $this->load($names);
@@ -339,7 +336,7 @@ class EntityPlusCmiController extends EntityPlusControllerExportable implements 
       // Do nothing if there are no entities to delete.
       return;
     }
-    foreach ($names as $name) {
+    foreach ($entities as $name => $entity) {
       $file_name = $this->getFileName($name);
       $config = config($file_name);
       $config->delete();
