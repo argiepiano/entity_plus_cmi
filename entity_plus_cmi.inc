@@ -162,7 +162,7 @@ class EntityPlusCmiController extends EntityPlusControllerExportable implements 
   /**
    * Loads entities.
    * 
-   * @param array $names
+   * @param array|false $names
    *   The machine names or the entities to be retrieve, or FALSE or array() to
    *   retrieve all available entities of the type stored in $this->entityType.
    * 
