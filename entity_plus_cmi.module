@@ -26,7 +26,9 @@ function entity_plus_cmi_autoload_info() {
 function entity_plus_cmi_config_info() {
   $prefixes = array();
   foreach (entity_get_info() as $entity_type => $info) {
-    if (!in_array('EntityPlusCmiInterface', class_implements($info['entity class']))) {
+    // Not all entity types define an entity class, and the class may not be
+    // available anymore when this hook is invoked during uninstall.
+    if (empty($info['entity class']) || !is_subclass_of($info['entity class'], 'EntityPlusCmiInterface')) {
       continue;
     }
     $prefixes[$entity_type] = array(
