@@ -330,7 +330,7 @@ class EntityPlusCmiController extends EntityPlusControllerExportable implements 
    *    EntityPlusControllerExportable::delete(). This argument is never used
    *    here. 
    */
-  public function delete($names, DatabaseTransaction $transaction = NULL) {
+  public function delete($names, ?DatabaseTransaction $transaction = NULL) {
     $entities = $this->load($names);
     if (empty($entities)) {
       // Do nothing if there are no entities to delete.
